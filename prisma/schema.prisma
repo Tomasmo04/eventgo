@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CONDUCTOR
+  PASAJERO
+}
+
+enum BookingStatus {
+  CONFIRMADO
+  CANCELADO
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String
+  role      Role
+  rating    Float    @default(5.0)
+  createdAt DateTime @default(now())
+
+  trips    Trip[]    @relation("DriverTrips")
+  bookings Booking[] @relation("PassengerBookings")
+}
+
+model Trip {
+  id                String   @id @default(cuid())
+  eventName         String
+  venue             String
+  departureLocation String
+  date              DateTime
+  departureTime     String
+  availableSeats    Int
+  totalSeats        Int
+  price             Float
+  category          String   @default("Cultural")
+  notes             String?
+  createdAt         DateTime @default(now())
+
+  driverId String
+  driver   User      @relation("DriverTrips", fields: [driverId], references: [id])
+  bookings Booking[]
+}
+
+model Booking {
+  id        String        @id @default(cuid())
+  status    BookingStatus @default(CONFIRMADO)
+  createdAt DateTime      @default(now())
+
+  tripId      String
+  trip        Trip   @relation(fields: [tripId], references: [id])
+  passengerId String
+  passenger   User   @relation("PassengerBookings", fields: [passengerId], references: [id])
+}

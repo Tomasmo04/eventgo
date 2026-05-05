@@ -20,11 +20,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     setLoading(true)
-
-    // Simular latencia de red
-    await new Promise((r) => setTimeout(r, 600))
-
-    const result = login(email.trim(), password)
+    const result = await login(email.trim(), password)
     setLoading(false)
 
     if (!result.ok) {

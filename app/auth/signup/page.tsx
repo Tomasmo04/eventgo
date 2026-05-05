@@ -39,9 +39,7 @@ export default function SignupPage() {
     }
 
     setLoading(true)
-    await new Promise((r) => setTimeout(r, 600))
-
-    const result = signup(form)
+    const result = await signup(form)
     setLoading(false)
 
     if (!result.ok) {
@@ -163,7 +161,7 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Confirm password */}
+          {/* Confirmar password */}
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-zinc-300">Confirmar contraseña</label>
             <div className="relative">

@@ -12,7 +12,7 @@ export default function Footer() {
               <span className="text-violet-500">Go</span>
             </span>
             <p className="text-sm text-zinc-400 leading-relaxed max-w-xs">
-              Carpooling para eventos urbanos en Medellín. Llega junto, gasta menos, vive más.
+              Carpooling para eventos urbanos en Medellín.
             </p>
           </div>
 
@@ -34,24 +34,24 @@ export default function Footer() {
 
           {/* Legal */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-500">Legal</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-zinc-500"></h3>
             <nav className="flex flex-col gap-2">
               <Link href="/terminos" className="text-sm text-zinc-400 hover:text-white transition-colors">
-                Términos de Uso
+                
               </Link>
               <Link href="/privacidad" className="text-sm text-zinc-400 hover:text-white transition-colors">
-                Privacidad
+                
               </Link>
               <Link href="/contacto" className="text-sm text-zinc-400 hover:text-white transition-colors">
-                Contacto
+                
               </Link>
             </nav>
           </div>
         </div>
 
         <div className="mt-8 pt-6 border-t border-zinc-800 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <p className="text-xs text-zinc-600">© 2026 EventGo. Hecho con amor en Medellín.</p>
-          <p className="text-xs text-zinc-600">Todos los derechos reservados.</p>
+          <p className="text-xs text-zinc-600">© 2026 EventGo.</p>
+          <p className="text-xs text-zinc-600">T.</p>
         </div>
       </div>
     </footer>

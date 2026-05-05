@@ -62,8 +62,19 @@ export default function PublicarPage() {
       router.push('/auth/login')
       return
     }
-    // Simular guardado
-    await new Promise((r) => setTimeout(r, 700))
+
+    const res = await fetch('/api/trips', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...form, driverId: user.id }),
+    })
+
+    if (!res.ok) {
+      const data = await res.json()
+      alert(data.error ?? 'Error al publicar el viaje.')
+      return
+    }
+
     setSubmitted(true)
   }
 

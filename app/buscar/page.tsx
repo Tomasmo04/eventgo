@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, MapPin, SlidersHorizontal } from 'lucide-react'
-import { MOCK_TRIPS, type Trip } from '@/lib/mockData'
+import { Search, MapPin, SlidersHorizontal, Loader2 } from 'lucide-react'
+import type { Trip } from '@/lib/mockData'
 import { useAuth } from '@/lib/auth-context'
 import TripCard from '@/components/TripCard'
 
@@ -13,13 +13,34 @@ export default function BuscarPage() {
   const { user } = useAuth()
   const router = useRouter()
 
+  const [trips, setTrips] = useState<Trip[]>([])
+  const [fetchLoading, setFetchLoading] = useState(true)
+  const [fetchError, setFetchError] = useState('')
+
   const [eventQuery, setEventQuery] = useState('')
   const [locationQuery, setLocationQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('Todos')
   const [bookedId, setBookedId] = useState<string | null>(null)
 
+  // Cargar viajes desde la API al montar
+  useEffect(() => {
+    fetch('/api/trips')
+      .then((r) => {
+        if (!r.ok) throw new Error('Error al cargar viajes')
+        return r.json()
+      })
+      .then((data) => {
+        setTrips(data.trips ?? [])
+        setFetchLoading(false)
+      })
+      .catch(() => {
+        setFetchError('No se pudieron cargar los viajes. Intenta de nuevo.')
+        setFetchLoading(false)
+      })
+  }, [])
+
   const filtered = useMemo(() => {
-    return MOCK_TRIPS.filter((trip) => {
+    return trips.filter((trip) => {
       const matchEvent =
         eventQuery === '' ||
         trip.eventName.toLowerCase().includes(eventQuery.toLowerCase())
@@ -30,7 +51,7 @@ export default function BuscarPage() {
         selectedCategory === 'Todos' || trip.category === selectedCategory
       return matchEvent && matchLocation && matchCategory
     })
-  }, [eventQuery, locationQuery, selectedCategory])
+  }, [trips, eventQuery, locationQuery, selectedCategory])
 
   function handleBook(trip: Trip) {
     if (!user) {
@@ -47,7 +68,6 @@ export default function BuscarPage() {
 
       {/* Filters */}
       <div className="flex flex-col gap-3 mb-6">
-        {/* Event filter */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
@@ -59,7 +79,6 @@ export default function BuscarPage() {
           />
         </div>
 
-        {/* Location filter */}
         <div className="relative">
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
           <input
@@ -71,14 +90,13 @@ export default function BuscarPage() {
           />
         </div>
 
-        {/* Category chips */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <SlidersHorizontal className="w-4 h-4 text-zinc-500 flex-shrink-0" />
+          <SlidersHorizontal className="w-4 h-4 text-zinc-500 shrink-0" />
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
                 selectedCategory === cat
                   ? 'bg-violet-600 border-violet-600 text-white'
                   : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-white'
@@ -90,35 +108,50 @@ export default function BuscarPage() {
         </div>
       </div>
 
-      {/* Results count */}
-      <p className="text-xs text-zinc-500 mb-4">
-        {filtered.length} {filtered.length === 1 ? 'viaje encontrado' : 'viajes encontrados'}
-      </p>
-
-      {/* Booked success banner */}
-      {bookedId && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium">
-          ¡Reserva realizada! El conductor te contactará pronto. 🎉
+      {/* Loading state */}
+      {fetchLoading && (
+        <div className="flex items-center justify-center py-20 gap-3 text-zinc-500">
+          <Loader2 className="w-5 h-5 animate-spin" />
+          <span className="text-sm">Cargando viajes disponibles...</span>
         </div>
       )}
 
-      {/* Trip list */}
-      {filtered.length === 0 ? (
-        <div className="text-center py-20 text-zinc-500">
-          <Search className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="font-medium">No encontramos viajes con esos filtros.</p>
-          <p className="text-sm mt-1">Intenta con otro evento o punto de salida.</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {filtered.map((trip) => (
-            <TripCard
-              key={trip.id}
-              trip={trip}
-              onBook={bookedId === trip.id ? undefined : handleBook}
-            />
-          ))}
-        </div>
+      {/* Error state */}
+      {fetchError && (
+        <div className="py-6 text-center text-red-400 text-sm">{fetchError}</div>
+      )}
+
+      {/* Results */}
+      {!fetchLoading && !fetchError && (
+        <>
+          <p className="text-xs text-zinc-500 mb-4">
+            {filtered.length} {filtered.length === 1 ? 'viaje encontrado' : 'viajes encontrados'}
+          </p>
+
+          {bookedId && (
+            <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium">
+              ¡Reserva realizada! El conductor te contactará pronto. 🎉
+            </div>
+          )}
+
+          {filtered.length === 0 ? (
+            <div className="text-center py-20 text-zinc-500">
+              <Search className="w-10 h-10 mx-auto mb-3 opacity-30" />
+              <p className="font-medium">No encontramos viajes con esos filtros.</p>
+              <p className="text-sm mt-1">Intenta con otro evento o punto de salida.</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {filtered.map((trip) => (
+                <TripCard
+                  key={trip.id}
+                  trip={trip}
+                  onBook={bookedId === trip.id ? undefined : handleBook}
+                />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

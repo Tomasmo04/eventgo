@@ -23,75 +23,65 @@ interface SignupData {
 interface AuthContextValue {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => { ok: boolean; error?: string }
-  signup: (data: SignupData) => { ok: boolean; error?: string }
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  signup: (data: SignupData) => Promise<{ ok: boolean; error?: string }>
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-// Usuarios de prueba precargados
-const MOCK_USERS: (User & { password: string })[] = [
-  {
-    id: 'u1',
-    name: 'Carlos Mejía',
-    email: 'carlos@eafit.edu.co',
-    phone: '300 123 4567',
-    role: 'conductor',
-    password: '123456',
-  },
-  {
-    id: 'u2',
-    name: 'Laura Ríos',
-    email: 'laura@unal.edu.co',
-    phone: '315 987 6543',
-    role: 'pasajero',
-    password: '123456',
-  },
-]
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Persistir sesión en localStorage
+  // Restaurar sesión desde localStorage al montar
   useEffect(() => {
     try {
       const stored = localStorage.getItem('eventgo_user')
       if (stored) setUser(JSON.parse(stored))
     } catch {
-      // ignore
+      // ignorar
     } finally {
       setLoading(false)
     }
   }, [])
 
-  function login(email: string, password: string) {
-    const found = MOCK_USERS.find(
-      (u) => u.email === email && u.password === password
-    )
-    if (!found) return { ok: false, error: 'Correo o contraseña incorrectos.' }
-    const { password: _pw, ...userData } = found
-    setUser(userData)
-    localStorage.setItem('eventgo_user', JSON.stringify(userData))
-    return { ok: true }
+  async function login(email: string, password: string) {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const data = await res.json()
+
+      if (!res.ok) return { ok: false, error: data.error ?? 'Error al iniciar sesión.' }
+
+      setUser(data.user)
+      localStorage.setItem('eventgo_user', JSON.stringify(data.user))
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'No se pudo conectar al servidor.' }
+    }
   }
 
-  function signup(data: SignupData) {
-    const exists = MOCK_USERS.find((u) => u.email === data.email)
-    if (exists) return { ok: false, error: 'Este correo ya está registrado.' }
-    const newUser: User = {
-      id: `u${Date.now()}`,
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      role: data.role,
+  async function signup(form: SignupData) {
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+      const data = await res.json()
+
+      if (!res.ok) return { ok: false, error: data.error ?? 'Error al registrarse.' }
+
+      setUser(data.user)
+      localStorage.setItem('eventgo_user', JSON.stringify(data.user))
+      return { ok: true }
+    } catch {
+      return { ok: false, error: 'No se pudo conectar al servidor.' }
     }
-    // En una app real esto iría al backend
-    MOCK_USERS.push({ ...newUser, password: data.password })
-    setUser(newUser)
-    localStorage.setItem('eventgo_user', JSON.stringify(newUser))
-    return { ok: true }
   }
 
   function logout() {

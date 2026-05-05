@@ -1,0 +1,103 @@
+import { prisma } from '@/lib/prisma'
+
+// GET /api/trips — devuelve todos los viajes con info del conductor
+export async function GET() {
+  try {
+    const trips = await prisma.trip.findMany({
+      orderBy: { date: 'asc' },
+      include: {
+        driver: {
+          select: { name: true, phone: true, rating: true },
+        },
+        _count: { select: { bookings: true } },
+      },
+    })
+
+    // Transformar al formato que espera el frontend (compatible con TripCard)
+    const formatted = trips.map((t) => {
+      const date = new Date(t.date)
+      const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+      const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
+
+      return {
+        id: t.id,
+        eventName: t.eventName,
+        venue: t.venue,
+        date: `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`,
+        day: days[date.getDay()],
+        departureLocation: t.departureLocation,
+        departureTime: t.departureTime,
+        price: t.price,
+        availableSeats: t.availableSeats,
+        totalSeats: t.totalSeats,
+        category: t.category,
+        notes: t.notes ?? undefined,
+        driver: {
+          name: t.driver.name,
+          phone: t.driver.phone,
+          rating: t.driver.rating,
+          trips: t._count.bookings,
+        },
+      }
+    })
+
+    return Response.json({ trips: formatted })
+  } catch (error) {
+    console.error('[GET /api/trips]', error)
+    return Response.json({ error: 'Error al obtener los viajes.' }, { status: 500 })
+  }
+}
+
+// POST /api/trips — crea un nuevo viaje
+export async function POST(request: Request) {
+  try {
+    const body = await request.json()
+    const {
+      eventName,
+      customEvent,
+      venue,
+      date,
+      departureLocation,
+      departureTime,
+      availableSeats,
+      price,
+      category,
+      notes,
+      driverId,
+    } = body
+
+    if (!driverId) {
+      return Response.json({ error: 'Se requiere autenticación.' }, { status: 401 })
+    }
+
+    const finalEventName =
+      eventName === 'Otro evento...' ? customEvent : eventName
+
+    if (!finalEventName || !venue || !date || !departureLocation || !departureTime || !price) {
+      return Response.json({ error: 'Faltan campos obligatorios.' }, { status: 400 })
+    }
+
+    const seats = parseInt(availableSeats) || 3
+
+    const trip = await prisma.trip.create({
+      data: {
+        eventName: finalEventName,
+        venue,
+        date: new Date(date),
+        departureLocation,
+        departureTime,
+        availableSeats: seats,
+        totalSeats: seats,
+        price: parseFloat(price),
+        category: category ?? 'Cultural',
+        notes: notes || null,
+        driverId,
+      },
+    })
+
+    return Response.json({ trip }, { status: 201 })
+  } catch (error) {
+    console.error('[POST /api/trips]', error)
+    return Response.json({ error: 'Error al crear el viaje.' }, { status: 500 })
+  }
+}
