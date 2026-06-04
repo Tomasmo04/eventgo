@@ -69,7 +69,7 @@ export async function DELETE(
       where: { driverId: id },
       select: { id: true },
     })
-    const tripIds = userTrips.map((t) => t.id)
+    const tripIds = userTrips.map((t: typeof userTrips[number]) => t.id)
 
     await prisma.$transaction([
       // 1. Reservas donde es pasajero
