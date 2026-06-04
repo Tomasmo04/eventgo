@@ -10,6 +10,7 @@ export interface User {
   email: string
   phone: string
   role: UserRole
+  isAdmin: boolean
 }
 
 interface SignupData {
@@ -34,7 +35,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Restaurar sesión desde localStorage al montar
   useEffect(() => {
     try {
       const stored = localStorage.getItem('eventgo_user')
@@ -54,9 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ email, password }),
       })
       const data = await res.json()
-
       if (!res.ok) return { ok: false, error: data.error ?? 'Error al iniciar sesión.' }
-
       setUser(data.user)
       localStorage.setItem('eventgo_user', JSON.stringify(data.user))
       return { ok: true }
@@ -73,9 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         body: JSON.stringify(form),
       })
       const data = await res.json()
-
       if (!res.ok) return { ok: false, error: data.error ?? 'Error al registrarse.' }
-
       setUser(data.user)
       localStorage.setItem('eventgo_user', JSON.stringify(data.user))
       return { ok: true }

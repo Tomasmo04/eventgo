@@ -1,82 +1,79 @@
-import SearchHero from '@/components/SearchHero'
 import Link from 'next/link'
+import SearchHero from '@/components/SearchHero'
+import FeaturedTrips from '@/components/FeaturedTrips'
+import { prisma } from '@/lib/prisma'
+import type { Trip } from '@/lib/mockData'
 
-const FEATURED_EVENTS = [
-  {
-    id: 1,
-    name: 'Concierto de Feid',
-    venue: 'Estadio Atanasio Girardot',
-    date: '18 Abr 2026',
-    day: 'Sábado',
-    drivers: 12,
-    category: 'Concierto',
-    color: 'violet',
-  },
-  {
-    id: 2,
-    name: 'Partido Nacional vs DIM',
-    venue: 'Estadio Atanasio Girardot',
-    date: '25 Abr 2026',
-    day: 'Sábado',
-    drivers: 8,
-    category: 'Fútbol',
-    color: 'emerald',
-  },
-  {
-    id: 3,
-    name: 'Festival Estéreo Picnic',
-    venue: 'Parque Norte, Medellín',
-    date: '2 May 2026',
-    day: 'Sábado',
-    drivers: 21,
-    category: 'Festival',
-    color: 'pink',
-  },
-  {
-    id: 4,
-    name: 'Feria de las Flores',
-    venue: 'Centro de Medellín',
-    date: '10 Ago 2026',
-    day: 'Domingo',
-    drivers: 5,
-    category: 'Cultural',
-    color: 'amber',
-  },
-]
+// Convierte un registro de Prisma al formato que espera TripCard
+function formatTrip(t: {
+  id: string
+  eventName: string
+  venue: string
+  date: Date
+  departureLocation: string
+  departureTime: string
+  availableSeats: number
+  totalSeats: number
+  price: number
+  category: string
+  notes: string | null
+  driver: { name: string; phone: string; rating: number }
+  _count: { bookings: number }
+}): Trip {
+  const d = new Date(t.date)
+  const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+  const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
-const CATEGORY_STYLES: Record<string, string> = {
-  violet: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-  emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  pink: 'bg-pink-500/15 text-pink-300 border-pink-500/30',
-  amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  return {
+    id: t.id,
+    eventName: t.eventName,
+    venue: t.venue,
+    date: `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`,
+    day: days[d.getDay()],
+    departureLocation: t.departureLocation,
+    departureTime: t.departureTime,
+    price: t.price,
+    availableSeats: t.availableSeats,
+    totalSeats: t.totalSeats,
+    category: t.category as Trip['category'],
+    notes: t.notes ?? undefined,
+    driver: {
+      name: t.driver.name,
+      phone: t.driver.phone,
+      rating: t.driver.rating,
+      trips: t._count.bookings,
+    },
+  }
 }
 
-const DRIVER_DOT: Record<string, string> = {
-  violet: 'bg-violet-500',
-  emerald: 'bg-emerald-500',
-  pink: 'bg-pink-500',
-  amber: 'bg-amber-500',
-}
+// Server Component — consulta Prisma directamente, sin fetch intermedio
+export default async function HomePage() {
+  const rawTrips = await prisma.trip.findMany({
+    take: 4,
+    orderBy: { date: 'asc' },
+    include: {
+      driver: { select: { name: true, phone: true, rating: true } },
+      _count: { select: { bookings: true } },
+    },
+  })
 
-export default function HomePage() {
+  const featuredTrips = rawTrips.map(formatTrip)
+
   return (
     <>
-      {/* ── HERO SECTION ── */}
+      {/* ── HERO ── */}
       <section className="relative overflow-hidden bg-zinc-950">
-        {/* Gradient blobs */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-40 -left-32 w-96 h-96 rounded-full bg-violet-700/20 blur-3xl" />
           <div className="absolute top-20 right-0 w-80 h-80 rounded-full bg-violet-500/10 blur-3xl" />
         </div>
 
         <div className="relative max-w-6xl mx-auto px-4 pt-20 pb-24 sm:pt-28 sm:pb-32">
-          {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-500/15 border border-violet-500/30 mb-6">
             <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
             <span className="text-xs font-medium text-violet-300">Carpooling para Medellín</span>
           </div>
 
-          {/* Heading */}
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight text-white max-w-3xl">
             Llega a tu evento favorito{' '}
             <span className="text-violet-400">compartiendo el viaje</span>
@@ -87,12 +84,10 @@ export default function HomePage() {
             Más barato, más seguro, más chevere.
           </p>
 
-          {/* Search box */}
           <div className="mt-10">
             <SearchHero />
           </div>
 
-          {/* Stats row */}
           <div className="mt-12 flex flex-wrap gap-6 sm:gap-10">
             {[
               { value: '1.200+', label: 'Viajes realizados' },
@@ -108,72 +103,43 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── FEATURED EVENTS ── */}
+      {/* ── VIAJES DESTACADOS (datos reales) ── */}
       <section className="bg-zinc-900/50 py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white">Eventos Destacados</h2>
-              <p className="text-zinc-400 text-sm mt-1">Viajes disponibles para los próximos eventos</p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">Viajes Disponibles</h2>
+              <p className="text-zinc-400 text-sm mt-1">
+                Los próximos {featuredTrips.length > 0 ? featuredTrips.length : ''} viajes publicados en la plataforma
+              </p>
             </div>
-            <Link
-              href="/eventos"
-              className="text-sm font-medium text-violet-400 hover:text-violet-300 transition-colors hidden sm:block"
-            >
-              Ver todos →
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {FEATURED_EVENTS.map((event) => (
+            {featuredTrips.length > 0 && (
               <Link
-                key={event.id}
-                href={`/eventos/${event.id}`}
-                className="group flex flex-col gap-4 rounded-2xl bg-zinc-900 border border-zinc-800 p-5 hover:border-zinc-600 hover:bg-zinc-800/80 transition-all duration-200"
+                href="/buscar"
+                className="text-sm font-medium text-violet-400 hover:text-violet-300 transition-colors hidden sm:block"
               >
-                {/* Category badge */}
-                <span
-                  className={`self-start text-xs font-semibold px-2.5 py-1 rounded-full border ${CATEGORY_STYLES[event.color]}`}
-                >
-                  {event.category}
-                </span>
-
-                {/* Event info */}
-                <div className="flex-1">
-                  <h3 className="text-base font-semibold text-white leading-snug group-hover:text-violet-300 transition-colors">
-                    {event.name}
-                  </h3>
-                  <p className="mt-1 text-sm text-zinc-500 line-clamp-1">{event.venue}</p>
-                </div>
-
-                {/* Date + drivers */}
-                <div className="flex items-center justify-between pt-3 border-t border-zinc-800">
-                  <div>
-                    <p className="text-xs text-zinc-500">{event.day}</p>
-                    <p className="text-sm font-medium text-zinc-300">{event.date}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className={`w-2 h-2 rounded-full ${DRIVER_DOT[event.color]}`} />
-                    <span className="text-sm font-semibold text-white">{event.drivers}</span>
-                    <span className="text-xs text-zinc-500">conductores</span>
-                  </div>
-                </div>
+                Ver todos →
               </Link>
-            ))}
+            )}
           </div>
 
-          <div className="mt-6 sm:hidden text-center">
-            <Link
-              href="/eventos"
-              className="text-sm font-medium text-violet-400 hover:text-violet-300 transition-colors"
-            >
-              Ver todos los eventos →
-            </Link>
-          </div>
+          {/* FeaturedTrips es Client Component — maneja reservas con auth */}
+          <FeaturedTrips trips={featuredTrips} />
+
+          {featuredTrips.length > 0 && (
+            <div className="mt-6 sm:hidden text-center">
+              <Link
+                href="/buscar"
+                className="text-sm font-medium text-violet-400 hover:text-violet-300 transition-colors"
+              >
+                Ver todos los viajes →
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ── */}
+      {/* ── CÓMO FUNCIONA ── */}
       <section className="bg-zinc-950 py-16 px-4">
         <div className="max-w-6xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-bold text-white text-center mb-12">

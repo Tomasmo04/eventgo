@@ -21,6 +21,7 @@ export default function BuscarPage() {
   const [locationQuery, setLocationQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('Todos')
   const [bookedId, setBookedId] = useState<string | null>(null)
+  const [bookingError, setBookingError] = useState('')
 
   // Cargar viajes desde la API al montar
   useEffect(() => {
@@ -53,11 +54,32 @@ export default function BuscarPage() {
     })
   }, [trips, eventQuery, locationQuery, selectedCategory])
 
-  function handleBook(trip: Trip) {
+  async function handleBook(trip: Trip) {
     if (!user) {
       router.push('/auth/login')
       return
     }
+    setBookingError('')
+
+    const res = await fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tripId: trip.id, passengerId: user.id }),
+    })
+
+    const data = await res.json()
+
+    if (!res.ok) {
+      setBookingError(data.error ?? 'No se pudo completar la reserva.')
+      return
+    }
+
+    // Actualizar cupos en el estado local sin recargar
+    setTrips((prev) =>
+      prev.map((t) =>
+        t.id === trip.id ? { ...t, availableSeats: t.availableSeats - 1 } : t
+      )
+    )
     setBookedId(trip.id)
   }
 
@@ -131,6 +153,12 @@ export default function BuscarPage() {
           {bookedId && (
             <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium">
               ¡Reserva realizada! El conductor te contactará pronto. 🎉
+            </div>
+          )}
+
+          {bookingError && (
+            <div className="mb-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+              {bookingError}
             </div>
           )}
 

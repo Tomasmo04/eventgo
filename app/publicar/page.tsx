@@ -132,6 +132,10 @@ export default function PublicarPage() {
 
   const showCustomEvent = form.eventName === 'Otro evento...'
 
+  // Fecha mínima: hoy en horario local (YYYY-MM-DD)
+  const d = new Date()
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
   return (
     <div className="max-w-lg mx-auto w-full px-4 py-10">
       <h1 className="text-2xl font-bold text-white mb-1">Publicar viaje</h1>
@@ -200,6 +204,7 @@ export default function PublicarPage() {
               type="date"
               value={form.date}
               onChange={(e) => update('date', e.target.value)}
+              min={today}
               required
               className={inputClass}
             />

@@ -1,9 +1,13 @@
 import { prisma } from '@/lib/prisma'
 
-// GET /api/trips — devuelve todos los viajes con info del conductor
-export async function GET() {
+// GET /api/trips — devuelve viajes. Acepta ?driverId=xxx para filtrar por conductor
+export async function GET(request: Request) {
   try {
+    const { searchParams } = new URL(request.url)
+    const driverId = searchParams.get('driverId') ?? undefined
+
     const trips = await prisma.trip.findMany({
+      where: driverId ? { driverId } : undefined,
       orderBy: { date: 'asc' },
       include: {
         driver: {
@@ -32,6 +36,7 @@ export async function GET() {
         totalSeats: t.totalSeats,
         category: t.category,
         notes: t.notes ?? undefined,
+        rawDate: date.toISOString().split('T')[0],
         driver: {
           name: t.driver.name,
           phone: t.driver.phone,

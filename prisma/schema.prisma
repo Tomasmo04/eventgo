@@ -23,6 +23,7 @@ model User {
   name      String
   phone     String
   role      Role
+  isAdmin   Boolean  @default(false)
   rating    Float    @default(5.0)
   createdAt DateTime @default(now())
 

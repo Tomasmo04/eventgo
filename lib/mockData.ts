@@ -19,6 +19,7 @@ export interface Trip {
   driver: Driver
   category: 'Concierto' | 'Fútbol' | 'Festival' | 'Cultural' | 'Teatro'
   notes?: string
+  rawDate?: string   // YYYY-MM-DD para inputs tipo date en el formulario de edición
 }
 
 export const MOCK_TRIPS: Trip[] = [

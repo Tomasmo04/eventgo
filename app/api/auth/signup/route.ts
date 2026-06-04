@@ -44,12 +44,12 @@ export async function POST(request: Request) {
         email: true,
         phone: true,
         role: true,
+        isAdmin: true,
       },
     })
 
-    // Devolver rol en minúsculas para que coincida con el frontend
     return Response.json({
-      user: { ...user, role: user.role.toLowerCase() },
+      user: { ...user, role: user.role.toLowerCase(), isAdmin: user.isAdmin },
     }, { status: 201 })
   } catch (error) {
     console.error('[signup]', error)

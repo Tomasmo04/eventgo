@@ -26,7 +26,8 @@ export async function POST(request: Request) {
         name: user.name,
         email: user.email,
         phone: user.phone,
-        role: user.role.toLowerCase(), // 'conductor' | 'pasajero'
+        role: user.role.toLowerCase(),
+        isAdmin: user.isAdmin,
       },
     })
   } catch (error) {
