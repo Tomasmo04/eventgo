@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     })
 
     // Transformar al formato que espera el frontend (compatible con TripCard)
-    const formatted = trips.map((t) => {
+    const formatted = trips.map((t: typeof trips[number]) => {
       const date = new Date(t.date)
       const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
       const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']

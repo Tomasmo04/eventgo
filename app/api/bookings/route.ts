@@ -71,7 +71,7 @@ export async function GET(request: Request) {
       orderBy: { createdAt: 'desc' },
     })
 
-    const trips = bookings.map((b) => ({
+    const trips = bookings.map((b: typeof bookings[number]) => ({
       bookingId: b.id,
       status: b.status,
       ...formatTrip(b.trip),
