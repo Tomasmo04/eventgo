@@ -17,7 +17,7 @@ export async function GET(request: Request) {
       },
     })
 
-    const formatted = bookings.map((b) => {
+    const formatted = bookings.map((b: typeof bookings[number]) => {
       const d = new Date(b.trip.date)
       const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']
       return {
