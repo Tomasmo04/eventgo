@@ -4,6 +4,8 @@ import FeaturedTrips from '@/components/FeaturedTrips'
 import { prisma } from '@/lib/prisma'
 import type { Trip } from '@/lib/mockData'
 
+export const dynamic = 'force-dynamic'
+
 // Convierte un registro de Prisma al formato que espera TripCard
 function formatTrip(t: {
   id: string
