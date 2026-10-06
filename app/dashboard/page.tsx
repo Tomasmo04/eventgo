@@ -3,15 +3,16 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Car, Users, PlusCircle, Search, Inbox, Loader2, History } from 'lucide-react'
+import { Car, Users, PlusCircle, Search, Inbox, Loader2, History, ShieldCheck } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import type { Trip } from '@/lib/mockData'
 import TripHistory from '@/components/TripHistory'
+import DriverVerification from '@/components/DriverVerification'
 import TripCard from '@/components/TripCard'
 import DriverTripCard from '@/components/DriverTripCard'
 
 export default function DashboardPage() {
-  const { user, loading, logout } = useAuth()
+  const { user, loading, logout, updateUser } = useAuth()
   const router = useRouter()
 
   const [publishedTrips, setPublishedTrips] = useState<Trip[]>([])
@@ -123,6 +124,18 @@ export default function DashboardPage() {
           </div>
         </Link>
       </div>
+
+      {/* Verificación de conductor (OCR/IA) */}
+      <section className="mb-10">
+        <div className="flex items-center gap-2 mb-4">
+          <ShieldCheck className="w-4 h-4 text-violet-400" />
+          <h2 className="text-lg font-semibold text-white">Verificación de conductor</h2>
+        </div>
+        <DriverVerification
+          userId={user.id}
+          onStatusChange={(verificationStatus, role) => updateUser({ verificationStatus, role })}
+        />
+      </section>
 
       {/* Historial de viajes (próximos y completados) */}
       <section className="mb-10">

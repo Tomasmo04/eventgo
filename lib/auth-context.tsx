@@ -11,7 +11,11 @@ export interface User {
   phone: string
   role: UserRole
   isAdmin: boolean
+  /** Ausente en sesiones guardadas antes de existir la verificación de conductores. */
+  verificationStatus?: VerificationStatus
 }
+
+export type VerificationStatus = 'NO_SOLICITADO' | 'PENDIENTE' | 'VERIFICADO' | 'RECHAZADO'
 
 interface SignupData {
   name: string
@@ -27,6 +31,8 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signup: (data: SignupData) => Promise<{ ok: boolean; error?: string }>
   logout: () => void
+  /** Actualiza campos del usuario en memoria y en localStorage. */
+  updateUser: (patch: Partial<User>) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -85,8 +91,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem('eventgo_user')
   }
 
+  function updateUser(patch: Partial<User>) {
+    setUser((prev) => {
+      if (!prev) return prev
+      // Sin cambios reales no se crea un objeto nuevo (evita re-renders y refetchs en cascada)
+      if ((Object.keys(patch) as (keyof User)[]).every((k) => prev[k] === patch[k])) return prev
+      const next = { ...prev, ...patch }
+      try {
+        localStorage.setItem('eventgo_user', JSON.stringify(next))
+      } catch {
+        // ignorar
+      }
+      return next
+    })
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

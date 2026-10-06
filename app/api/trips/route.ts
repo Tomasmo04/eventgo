@@ -75,6 +75,21 @@ export async function POST(request: Request) {
       return Response.json({ error: 'Se requiere autenticación.' }, { status: 401 })
     }
 
+    // Solo conductores verificados pueden publicar viajes
+    const driver = await prisma.user.findUnique({
+      where: { id: driverId },
+      select: { verificationStatus: true },
+    })
+    if (!driver) {
+      return Response.json({ error: 'Usuario no encontrado.' }, { status: 404 })
+    }
+    if (driver.verificationStatus !== 'VERIFICADO') {
+      return Response.json(
+        { error: 'Debes verificar tu licencia o SOAT desde tu panel antes de publicar viajes.' },
+        { status: 403 }
+      )
+    }
+
     const finalEventName =
       eventName === 'Otro evento...' ? customEvent : eventName
 

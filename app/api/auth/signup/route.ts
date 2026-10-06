@@ -45,6 +45,7 @@ export async function POST(request: Request) {
         phone: true,
         role: true,
         isAdmin: true,
+        verificationStatus: true,
       },
     })
 

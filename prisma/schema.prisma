@@ -16,6 +16,24 @@ enum BookingStatus {
   CANCELADO
 }
 
+enum VerificationStatus {
+  NO_SOLICITADO
+  PENDIENTE
+  VERIFICADO
+  RECHAZADO
+}
+
+enum DocumentType {
+  LICENCIA
+  SOAT
+}
+
+enum DocumentValidationStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
@@ -27,8 +45,11 @@ model User {
   rating    Float    @default(5.0)
   createdAt DateTime @default(now())
 
-  trips    Trip[]    @relation("DriverTrips")
-  bookings Booking[] @relation("PassengerBookings")
+  verificationStatus VerificationStatus @default(NO_SOLICITADO)
+
+  trips               Trip[]               @relation("DriverTrips")
+  bookings            Booking[]            @relation("PassengerBookings")
+  documentValidations DocumentValidation[]
 }
 
 model Trip {
@@ -59,4 +80,19 @@ model Booking {
   trip        Trip   @relation(fields: [tripId], references: [id])
   passengerId String
   passenger   User   @relation("PassengerBookings", fields: [passengerId], references: [id])
+}
+
+model DocumentValidation {
+  id              String                   @id @default(cuid())
+  documentType    DocumentType
+  documentUrl     String
+  extractedDate   DateTime?
+  status          DocumentValidationStatus @default(PENDIENTE)
+  rejectionReason String?
+  createdAt       DateTime                 @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

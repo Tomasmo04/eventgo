@@ -28,6 +28,7 @@ export async function POST(request: Request) {
         phone: user.phone,
         role: user.role.toLowerCase(),
         isAdmin: user.isAdmin,
+        verificationStatus: user.verificationStatus,
       },
     })
   } catch (error) {
